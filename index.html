@@ -57,6 +57,8 @@ nav button.on{color:var(--amb)}
 .stack>*+*{margin-top:10px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;z-index:9}
 .spacer{flex:1;min-height:20px}
+table.pt{width:100%;border-collapse:collapse;font-size:13px}table.pt td,table.pt th{border-bottom:1px solid #ddd;padding:4px 3px;text-align:left;vertical-align:top}#cardsheet h3{margin:12px 0 4px;font-size:15px}
+@media print{body,html{background:#fff}nav,.noprint{display:none!important}#app{padding:0}#cardsheet{border:0}}
 small.tag{white-space:nowrap;font-size:11px;font-weight:700;color:var(--mu);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-left:6px}
 </style>
 </head>
@@ -74,7 +76,7 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 let S=load();
 let view=S.data?(S.session?S.session.step:'home'):'setup';
 
-function load(){try{return Object.assign({data:null,irtNext:null,irtConfirmedFor:null,session:null,log:[]},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{data:null,irtNext:null,irtConfirmedFor:null,session:null,log:[]}}}
+function load(){try{return Object.assign({data:null,irtNext:null,irtConfirmedFor:null,session:null,log:[],swaps:{},driverOrderOverride:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{data:null,irtNext:null,irtConfirmedFor:null,session:null,log:[],swaps:{},driverOrderOverride:{}}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function tel(n){return 'tel:'+String(n).replace(/[^0-9+]/g,'')}
@@ -86,14 +88,17 @@ function fmtDT(d){return DAYS[d.getDay()]+' '+fmtD(d)+' · '+fmtT(d)}
 // ---------- schedule ----------
 function rotations(){
   const D=S.data,h=D.shiftStartHour||8;
-  return D.receiverRotation.map((r,i)=>{const [y,m,d]=r.start.split('-').map(Number);const s=new Date(y,m-1,d,h,0);const e=new Date(y,m-1,d+7,h,0);return{start:s,end:e,receiver:r.receiver,i}});
+  const sw=S.swaps||{};
+  return D.receiverRotation.map((r,i)=>{const [y,m,d]=r.start.split('-').map(Number);const s=new Date(y,m-1,d,h,0);const e=new Date(y,m-1,d+7,h,0);const rec=sw[r.start]||r.receiver;return{start:s,end:e,receiver:rec,orig:r.receiver,swapped:rec!==r.receiver,key:r.start,i}});
 }
 function myRotations(){return rotations().filter(r=>r.receiver===S.data.me)}
 function currentMine(now=new Date()){return myRotations().find(r=>now>=r.start&&now<r.end)||null}
 function nextMine(now=new Date()){return myRotations().find(r=>r.start>now)||null}
 function lastMine(now=new Date()){const p=myRotations().filter(r=>r.start<=now);return p[p.length-1]||null}
 function prevReceiver(rot){const all=rotations();const p=all[rot.i-1];return p?p.receiver:null}
-function rotKey(r){return r.start.toISOString().slice(0,10)}
+function rotKey(r){return r.key}
+function receivers(){const out=[];S.data.receiverRotation.forEach(r=>{if(!out.includes(r.receiver))out.push(r.receiver)});Object.values(S.swaps||{}).forEach(n=>{if(!out.includes(n))out.push(n)});return out}
+function phoneOf(name){const p=irtPerson(name);return p?p.phones[0].num:null}
 
 // ---------- lists ----------
 function irtNames(){return S.data.irt.map(p=>p.name)}
@@ -103,7 +108,7 @@ function irtOrder(start){
   let i=names.indexOf(start);if(i<0)i=0;
   return names.slice(i).concat(names.slice(0,i));
 }
-function driverOrder(d){return S.data.driverOrderByMonth[String(d.getMonth()+1)]||Object.keys(S.data.drivers)}
+function driverOrder(d){const m=String(d.getMonth()+1);return (S.driverOrderOverride||{})[m]||S.data.driverOrderByMonth[m]||Object.keys(S.data.drivers)}
 function driverAvailable(name,d){const x=S.data.drivers[name];return !x.days||x.days.includes(d.getDay())}
 function yesCount(obj){return Object.values(obj||{}).filter(v=>v==='yes').length}
 
@@ -240,12 +245,37 @@ V.firstup=()=>{const cur=currentMine(),nxt=nextMine();const r=cur||nxt;const pre
 
 V.rotations=()=>{const now=new Date(),mine=myRotations();const nxt=nextMine(now),cur=currentMine(now);
   const days=nxt?Math.ceil((nxt.start-now)/864e5):null;
-  return `<h1 style="margin-top:14px">My rotations</h1>
-  ${nxt?`<div class="warn active" style="margin-top:16px"><div class="amb sm" style="font-weight:700;letter-spacing:.8px">NEXT · IN ${days} DAY${days===1?'':'S'}</div><div style="font-size:22px;font-weight:800;margin-top:4px">${DAYS[1]} ${fmtD(nxt.start)} → ${DAYS[1]} ${fmtD(nxt.end)}</div><p class="sm" style="color:#C9CFD8">${S.data.shiftStartHour}:00 handoff from ${esc(prevReceiver(nxt)||'—')}</p></div>`:''}
-  <div class="card" style="margin-top:12px">${mine.map(r=>`<div class="row"><div class="grow"><span class="nm">${fmtD(r.start)} → ${fmtD(r.end)}</span></div>${r===cur||(cur&&r.start.getTime()===cur.start.getTime())?'<span class="chip c-yes">On call now</span>':r.end<now?'<span class="mu sm">Done</span>':'<span class="mu sm">Upcoming</span>'}</div>`).join('')}</div>
-  <button class="ghost" style="margin-top:14px" data-act="ics">Add rotations to Calendar (.ics)</button>
-  <div class="lbl">Full receiver schedule</div>
-  <div class="card">${rotations().filter(r=>r.end>now).slice(0,8).map(r=>`<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${fmtD(r.start)} · ${esc(r.receiver)}${r.receiver===S.data.me?' <small class="tag">YOU</small>':''}</span></div></div>`).join('')}</div>`};
+  const all=rotations().filter(r=>showPast||r.end>now);
+  let lastM=-1;
+  const sched=all.map(r=>{let h='';if(r.start.getMonth()!==lastM){lastM=r.start.getMonth();h=`<div class="row" style="background:#12161C"><b class="sm mu" style="letter-spacing:.8px">${MON[lastM].toUpperCase()} ${r.start.getFullYear()}</b></div>`}
+    const me=r.receiver===S.data.me,ph=phoneOf(r.receiver),past=r.end<=now,on=now>=r.start&&now<r.end;
+    return h+`<div class="row" data-week="${r.key}" style="${past?'opacity:.5':''}${me?';background:#1D1A12':''}"><div class="grow"><span class="nm" style="font-size:15px">${esc(r.receiver)}${me?'<small class="tag" style="color:var(--amb)">YOU</small>':''}${r.swapped?'<small class="tag">SWAP</small>':''}${on?'<small class="tag" style="color:#5FD99A">ON CALL</small>':''}</span><span class="mu sm">${fmtD(r.start)} → ${fmtD(r.end)}${r.swapped?' · was '+esc(r.orig):''}</span></div>${ph&&!me?`<a class="round" href="${tel(ph)}" aria-label="Call ${esc(r.receiver)}">${ICON_PHONE}</a>`:''}</div>`}).join('');
+  return `<h1 style="margin-top:14px">Schedule</h1>
+  ${nxt?`<div class="warn active" style="margin-top:16px"><div class="amb sm" style="font-weight:700;letter-spacing:.8px">YOUR NEXT · IN ${days} DAY${days===1?'':'S'}</div><div style="font-size:22px;font-weight:800;margin-top:4px">${DAYS[1]} ${fmtD(nxt.start)} → ${DAYS[1]} ${fmtD(nxt.end)}</div><p class="sm" style="color:#C9CFD8">${S.data.shiftStartHour}:00 handoff from ${esc(prevReceiver(nxt)||'—')}</p></div>`:''}
+  <div class="lbl">My weeks (${mine.length})</div>
+  <p class="sm" style="color:#C9CFD8;line-height:1.6">${mine.map(r=>fmtD(r.start)+(r.swapped?'*':'')).join(' · ')||'None'}</p>
+  <button class="ghost" style="margin-top:10px" data-act="ics">Add my weeks to Calendar (.ics)</button>
+  <div class="lbl" style="display:flex;justify-content:space-between;align-items:center"><span>All call receivers</span><button class="back" style="font-size:13px;min-height:32px" data-act="past">${showPast?'Hide past':'Show past'}</button></div>
+  <p class="mu sm" style="margin:-2px 0 8px">Tap a week to swap shifts.</p>
+  <div class="card">${sched}</div>`};
+let showPast=false,editWeek=null,editMonth=null;
+
+V.swap=()=>{const all=rotations(),r=all.find(x=>x.key===editWeek);if(!r)return V.rotations();
+  const now=new Date();
+  const opts=receivers().map(n=>`<option ${n===r.receiver?'selected':''}>${esc(n)}</option>`).join('');
+  const weeks=all.filter(x=>x.key!==r.key&&x.end>now&&x.receiver!==r.receiver).map(x=>`<option value="${x.key}" ${x.receiver===S.data.me&&r.receiver!==S.data.me?'selected':''}>${fmtD(x.start)} · ${esc(x.receiver)}</option>`).join('');
+  return `${header('rotations','Schedule','')}<h1>Swap shift</h1>
+  <div class="card pad" style="margin-top:14px"><div class="mu sm">Week</div><div style="font-size:20px;font-weight:800">${fmtD(r.start)} → ${fmtD(r.end)}</div>
+  <p class="sm" style="color:#C9CFD8">On call: <b>${esc(r.receiver)}</b>${r.swapped?' · paper schedule says '+esc(r.orig):''}</p></div>
+  <div class="lbl">Trade weeks</div>
+  <div class="card pad stack"><label class="mu sm" for="tw">${esc(r.receiver)} trades this week with:</label><select id="tw">${weeks}</select>
+  <button class="big" style="min-height:50px;font-size:16px" data-act="trade">Trade weeks</button></div>
+  <div class="lbl">Or just cover this week</div>
+  <div class="card pad stack"><label class="mu sm" for="cv">Who is on call this week instead</label><select id="cv">${opts}</select>
+  <button class="ghost" data-act="cover">Save</button></div>
+  ${r.swapped?`<button class="ghost" style="margin-top:14px;color:var(--red)" data-act="unswap">Undo · back to ${esc(r.orig)}</button>`:''}
+  <p class="mu sm" style="margin-top:14px">Swaps are saved on this device only. Tell the other receiver and the group, and fix your iPhone Calendar if your weeks changed.</p>`};
+function setWeek(key,name){const base=S.data.receiverRotation.find(x=>x.start===key);if(!base)return;if(name===base.receiver)delete S.swaps[key];else S.swaps[key]=name}
 
 function sundayText(){
   const now=new Date();const r=currentMine(now)||lastMine(now);
@@ -265,35 +295,82 @@ V.text=()=>`<h1 style="margin-top:14px">Sunday courtesy text</h1>
   <div class="lbl">Call-out log</div>
   <div class="card">${S.log.slice().reverse().slice(0,10).map(e=>{const t=new Date(e.at);return `<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${fmtDT(t)}</span><span class="mu sm">${esc([...Object.keys(e.drivers).filter(n=>e.drivers[n]==='yes'),...Object.keys(e.irt).filter(n=>e.irt[n]==='yes')].join(', ')||'No responders')}</span></div></div>`}).join('')||'<div class="row mu sm">No call-outs yet.</div>'}</div>`;
 
-V.settings=()=>`<h1 style="margin-top:14px">Settings</h1>
-  <div class="lbl">Backup</div>
-  <div class="stack"><button class="ghost" data-act="export">Export backup (roster + log + next up)</button>
-  <label class="ghost" for="file2">Replace roster file…</label><input id="file2" type="file" accept=".json,application/json" style="display:none"></div>
-  <div class="lbl">Roster</div>
-  <div class="card">${S.data.irt.map(p=>`<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${esc(p.name)}</span><span class="mu sm">${esc(p.id)} · ${p.phones.map(ph=>esc(ph.label+' '+ph.num)).join(' · ')}</span></div></div>`).join('')}</div>
-  <div class="lbl">Danger zone</div>
-  <button class="ghost" style="color:var(--red)" data-act="wipe">${pendingConfirm==='wipe'?'Tap again to erase everything':'Erase all data on this device'}</button>
-  <p class="mu sm" style="margin-top:16px">Version 1.0 · works offline · data never leaves this device unless you export it.</p>`;
+V.settings=()=>{const D=S.data;
+  const drv=Object.keys(D.drivers).map(n=>{const x=D.drivers[n];return `<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${esc(n)}</span><span class="mu sm">${x.phones.map(esc).join(' · ')}${x.note?' · '+esc(x.note):''}</span></div>${x.phones.map((p,j)=>`<a class="round" href="${tel(p)}" aria-label="Call ${esc(n)} ${j+1}">${ICON_PHONE}</a>`).join('')}</div>`}).join('');
+  const ord=MON.map((m,i)=>{const k=String(i+1),o=(S.driverOrderOverride||{})[k]||D.driverOrderByMonth[k];const ch=!!(S.driverOrderOverride||{})[k];return `<div class="row" data-month="${k}"><div class="grow"><span class="nm" style="font-size:15px">${m}${ch?'<small class="tag" style="color:var(--amb)">CHANGED</small>':''}</span><span class="mu sm">${o.map(esc).join(' → ')}</span></div><span class="mu">›</span></div>`}).join('');
+  return `<h1 style="margin-top:14px">Settings</h1>
+  <div class="lbl">Paper backup</div>
+  <div class="stack"><button class="big" data-go="card">Open backup card</button>
+  <div id="docs"></div>
+  <label class="ghost" for="docfile">Attach paper schedule (PDF or photo)…</label><input id="docfile" type="file" accept="application/pdf,image/*" multiple style="display:none"></div>
+  <div class="lbl">Drivers</div><div class="card">${drv}</div>
+  <div class="lbl">Driver calling order</div><p class="mu sm" style="margin:-2px 0 8px">Tap a month to change it.</p><div class="card">${ord}</div>
+  <div class="lbl">Dispatch &amp; office</div>
+  <div class="card"><div class="row"><div class="grow"><span class="nm" style="font-size:15px">Dispatch</span><span class="mu sm">${esc(D.dispatch.phone)}</span></div><a class="round" href="${tel(D.dispatch.phone)}" aria-label="Call Dispatch">${ICON_PHONE}</a></div>
+  <div class="row"><div class="grow"><span class="nm" style="font-size:15px">District Office</span><span class="mu sm">${esc(D.districtOffice)}</span></div><a class="round" href="${tel(D.districtOffice)}" aria-label="Call District Office">${ICON_PHONE}</a></div></div>
+  <div class="lbl">IRT roster</div>
+  <div class="card">${D.irt.map(p=>`<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${esc(p.name)}</span><span class="mu sm">${esc(p.id)} · ${p.phones.map(ph=>esc(ph.label+' '+ph.num)).join(' · ')}</span></div></div>`).join('')}</div>
+  <div class="lbl">Backup &amp; data</div>
+  <div class="stack"><button class="ghost" data-act="export">Export backup (roster, swaps, order, log)</button>
+  <label class="ghost" for="file2">Replace roster file…</label><input id="file2" type="file" accept=".json,application/json" style="display:none">
+  <button class="ghost" style="color:var(--red)" data-act="wipe">${pendingConfirm==='wipe'?'Tap again to erase everything':'Erase all data on this device'}</button></div>
+  <p class="mu sm" style="margin-top:16px">Version 1.1 · works offline · data never leaves this device unless you export it.</p>`};
+
+V.drvorder=()=>{const D=S.data,k=editMonth,o=(S.driverOrderOverride||{})[k]||D.driverOrderByMonth[k],names=Object.keys(D.drivers);
+  const sel=(i)=>`<div class="stack"><label class="mu sm" for="o${i}">${['1st','2nd','3rd','4th','5th'][i]||(i+1)+'th'} call</label><select id="o${i}">${names.map(n=>`<option ${n===o[i]?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+  return `${header('settings','Settings','')}<h1>${MON[k-1]} driver order</h1>
+  <p class="mu sm">Paper order: ${D.driverOrderByMonth[k].map(esc).join(' → ')}</p>
+  <div class="card pad stack" style="margin-top:14px">${o.map((_,i)=>sel(i)).join('')}</div>
+  <div class="spacer"></div><button class="big" data-act="saveorder">Save order</button>
+  ${(S.driverOrderOverride||{})[k]?'<button class="ghost" style="margin-top:10px" data-act="resetorder">Reset to paper order</button>':''}`};
+
+V.card=()=>{const D=S.data,now=new Date();const mine=myRotations().map(r=>fmtD(r.start)+(r.swapped?'*':'')).join(' · ');
+  const months=MON.map((m,i)=>{const k=String(i+1);return `<tr><td>${m}</td>${driverOrder(new Date(now.getFullYear(),i,1)).map(n=>`<td>${esc(n)}</td>`).join('')}</tr>`}).join('');
+  return `<div class="noprint">${header('settings','Settings','')}</div>
+  <div id="cardsheet" class="card pad" style="background:#fff;color:#111;margin-top:8px;font-size:14px;line-height:1.45">
+  <h2 style="margin:0 0 4px">${esc(D.unit)} Call-Out Backup Card</h2>
+  <div>Call receiver: <b>${esc(D.me)}</b> · ${esc(phoneOf(D.me)||'')}</div>
+  <h3>1 · Dispatch: ${esc(D.dispatch.phone)}</h3><div>“${esc(D.dispatch.script.replace('{me}',D.me))}”</div>
+  <h3>2 · Drivers · need ${D.driversNeeded}</h3>
+  <table class="pt"><tr><th>Month</th><th>1st</th><th>2nd</th><th>3rd</th></tr>${months}</table>
+  <div style="margin-top:6px">${Object.keys(D.drivers).map(n=>`<b>${esc(n)}</b> ${D.drivers[n].phones.map(esc).join(' / ')}${D.drivers[n].note?' ('+esc(D.drivers[n].note)+')':''}`).join(' · ')}</div>
+  <div>Can't reach a driver: District Office <b>${esc(D.districtOffice)}</b></div>
+  <h3>3 · IRT · need ${D.irtNeeded} · next up: ${esc(S.irtNext||'________')}</h3>
+  <table class="pt"><tr><th>ID</th><th>Name</th><th>Phone</th></tr>${D.irt.map(p=>`<tr><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${p.phones.map(ph=>esc(ph.num)+(ph.label==='Home'?' home':'')).join(' / ')}</td></tr>`).join('')}</table>
+  <h3>4 · Sunday 6 PM courtesy text</h3><div>Did the bus go out, who went, who is next up on IRT.</div>
+  <h3>My weeks</h3><div>${mine}${mine.includes('*')?' (* swapped)':''}</div>
+  <div style="color:#666;font-size:12px;margin-top:8px">Printed ${fmtD(now)} ${now.getFullYear()} from the SU49 app.</div></div>
+  <button class="big noprint" style="margin-top:14px" data-act="print">Print or save as PDF</button>`};
 
 function render(){
   if(!S.data)view='setup';
   document.getElementById('app').innerHTML=(V[view]||V.home)();
   const inFlow=['dispatch','drivers','irt','summary'].includes(view);
-  const tabs=[['home','Call-out','<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>'],['rotations','Rotations','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'],['text','Sunday text','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['settings','Settings','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']];
+  const tabs=[['home','Call-out','<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>'],['rotations','Schedule','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'],['text','Sunday text','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['settings','Settings','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']];
   document.getElementById('nav').style.display=(view==='setup'||inFlow)?'none':'flex';
   document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${view===t[0]?'on':''}" data-go="${t[0]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
   // post-render hooks
   const f=document.getElementById('file')||document.getElementById('file2');
   if(f)f.onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(loadData).catch(()=>toast('Could not read file'))};
+  const df=document.getElementById('docfile');
+  if(df)df.onchange=async e=>{for(const f of e.target.files){await docPut({id:Date.now()+Math.random().toString(36).slice(2),name:f.name,type:f.type,blob:f,added:Date.now()})}toast('Attached');render()};
+  if(document.getElementById('docs'))docList().then(list=>{const el=document.getElementById('docs');if(!el)return;el.innerHTML=list.map(d=>`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><div class="grow"><span class="nm" style="font-size:15px">${esc(d.name)}</span><span class="mu sm">Attached ${fmtD(new Date(d.added))}</span></div><button class="ghost" style="width:auto;padding:0 14px;min-height:40px" data-doc="${d.id}">Open</button><button class="ghost" style="width:auto;padding:0 12px;min-height:40px;color:var(--red)" data-deldoc="${d.id}">${pendingConfirm==='doc'+d.id?'Sure?':'✕'}</button></div>`).join('')});
+  if(view==='doc'&&openDoc){const el=document.getElementById('docview');const u=URL.createObjectURL(openDoc.blob);el.innerHTML=openDoc.type.startsWith('image/')?`<img src="${u}" alt="${esc(openDoc.name)}" style="width:100%;border-radius:12px;background:#fff">`:`<iframe src="${u}" title="${esc(openDoc.name)}" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff"></iframe><a class="ghost" style="margin-top:10px" href="${u}" download="${esc(openDoc.name)}">Open in viewer / Share</a>`}
   const sel=document.getElementById('sel');
   if(sel){const upd=()=>{const o=irtOrder(sel.value);document.getElementById('then').textContent='Then: '+o.slice(1,4).join(' → ')+'…'};sel.onchange=upd;upd()}
   const msg=document.getElementById('msg'),sl=document.getElementById('smsl');
   if(msg&&sl){const upd=()=>{sl.href='sms:&body='+encodeURIComponent(msg.value)};msg.oninput=upd;upd()}
 }
+V.doc=()=>`${header('settings','Settings','')}<h1 style="font-size:22px">${esc(openDoc?openDoc.name:'')}</h1><div id="docview" style="margin-top:12px"></div>`;
+let openDoc=null;
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('su49',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function docPut(d){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').put(d);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function docList(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('docs').objectStore('docs').getAll();q.onsuccess=()=>ok(q.result.sort((a,b)=>a.added-b.added));q.onerror=()=>ok([])})}catch(e){return[]}}
+async function docDel(id){const db=await idb();return new Promise(ok=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').delete(id);t.oncomplete=ok})}
 function loadData(txt){
   try{const d=JSON.parse(txt);
     if(d.data&&d.data.irt){S=Object.assign(S,d);}else{if(!d.irt||!d.drivers||!d.receiverRotation)throw 0;S.data=d}
-    if(!S.irtNext)S.irtNext=irtOrder(null)[0];
+    S.swaps=S.swaps||{};S.driverOrderOverride=S.driverOrderOverride||{};if(!S.irtNext)S.irtNext=irtOrder(null)[0];
     save();toast('Roster loaded');go('home');
   }catch(e){toast('That file is not an SU49 roster')}
 }
@@ -307,6 +384,10 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){pendingConfirm=null;go(g.dataset.go);return}
   const r=e.target.closest('[data-res]');if(r){const [k,n,v]=r.dataset.res.split('|');setRes(k,n,v);return}
   const x=e.target.closest('[data-expand]');if(x&&!e.target.closest('a')){expanded=expanded===x.dataset.expand?null:x.dataset.expand;render();return}
+  const wk=e.target.closest('[data-week]');if(wk&&!e.target.closest('a')){editWeek=wk.dataset.week;go('swap');return}
+  const mo=e.target.closest('[data-month]');if(mo){editMonth=mo.dataset.month;go('drvorder');return}
+  const od=e.target.closest('[data-doc]');if(od){docList().then(l=>{openDoc=l.find(x=>x.id===od.dataset.doc);go('doc')});return}
+  const dd=e.target.closest('[data-deldoc]');if(dd){if(confirmInline('doc'+dd.dataset.deldoc))return;docDel(dd.dataset.deldoc).then(render);return}
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
   if(act==='start')startCallout();
   else if(act==='dispatchDone'){S.session.dispatch=new Date().toISOString();save();go('drivers')}
@@ -316,6 +397,13 @@ document.addEventListener('click',e=>{
   else if(act==='paste')loadData(document.getElementById('paste').value);
   else if(act==='copy'){const m=document.getElementById('msg');(navigator.clipboard?navigator.clipboard.writeText(m.value):Promise.reject()).then(()=>toast('Copied')).catch(()=>{m.select();document.execCommand('copy');toast('Copied')})}
   else if(act==='ics')ics();
+  else if(act==='past'){showPast=!showPast;render()}
+  else if(act==='trade'){const all=rotations(),A=all.find(x=>x.key===editWeek),B=all.find(x=>x.key===document.getElementById('tw').value);if(!A||!B)return;const ra=A.receiver,rb=B.receiver;setWeek(A.key,rb);setWeek(B.key,ra);save();toast('Traded: '+fmtD(A.start)+' ↔ '+fmtD(B.start));go('rotations')}
+  else if(act==='cover'){setWeek(editWeek,document.getElementById('cv').value);save();toast('Saved');go('rotations')}
+  else if(act==='unswap'){delete S.swaps[editWeek];save();toast('Back to paper schedule');go('rotations')}
+  else if(act==='saveorder'){const n=S.data.driverOrderByMonth[editMonth].length;const o=[...Array(n)].map((_,i)=>document.getElementById('o'+i).value);if(new Set(o).size!==o.length){toast('Each driver only once');return}S.driverOrderOverride=S.driverOrderOverride||{};if(o.join()===S.data.driverOrderByMonth[editMonth].join())delete S.driverOrderOverride[editMonth];else S.driverOrderOverride[editMonth]=o;save();toast('Order saved');go('settings')}
+  else if(act==='resetorder'){delete S.driverOrderOverride[editMonth];save();go('settings')}
+  else if(act==='print')window.print();
   else if(act==='export')download('su49-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(Object.assign({},S,{session:null}),null,1),'application/json');
   else if(act==='wipe'){if(confirmInline('wipe'))return;localStorage.removeItem(KEY);S=load();go('setup')}
 });
