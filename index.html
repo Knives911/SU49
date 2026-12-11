@@ -303,6 +303,7 @@ V.settings=()=>{const D=S.data;
   <div class="stack"><button class="big" data-go="card">Open backup card</button>
   <div id="docs"></div>
   <label class="ghost" for="docfile">Attach paper schedule (PDF or photo)…</label><input id="docfile" type="file" accept="application/pdf,image/*" multiple style="display:none"></div>
+  <button class="ghost" style="margin-top:10px" data-go="contacts">Add everyone to iPhone Contacts</button>
   <div class="lbl">Drivers</div><div class="card">${drv}</div>
   <div class="lbl">Driver calling order</div><p class="mu sm" style="margin:-2px 0 8px">Tap a month to change it.</p><div class="card">${ord}</div>
   <div class="lbl">Dispatch &amp; office</div>
@@ -314,7 +315,7 @@ V.settings=()=>{const D=S.data;
   <div class="stack"><button class="ghost" data-act="export">Export backup (roster, swaps, order, log)</button>
   <label class="ghost" for="file2">Replace roster file…</label><input id="file2" type="file" accept=".json,application/json" style="display:none">
   <button class="ghost" style="color:var(--red)" data-act="wipe">${pendingConfirm==='wipe'?'Tap again to erase everything':'Erase all data on this device'}</button></div>
-  <p class="mu sm" style="margin-top:16px">Version 1.1 · works offline · data never leaves this device unless you export it.</p>`};
+  <p class="mu sm" style="margin-top:16px">Version 1.2 · works offline · data never leaves this device unless you export it.</p>`};
 
 V.drvorder=()=>{const D=S.data,k=editMonth,o=(S.driverOrderOverride||{})[k]||D.driverOrderByMonth[k],names=Object.keys(D.drivers);
   const sel=(i)=>`<div class="stack"><label class="mu sm" for="o${i}">${['1st','2nd','3rd','4th','5th'][i]||(i+1)+'th'} call</label><select id="o${i}">${names.map(n=>`<option ${n===o[i]?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
@@ -367,6 +368,34 @@ function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('su49',1);r.o
 async function docPut(d){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').put(d);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function docList(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('docs').objectStore('docs').getAll();q.onsuccess=()=>ok(q.result.sort((a,b)=>a.added-b.added));q.onerror=()=>ok([])})}catch(e){return[]}}
 async function docDel(id){const db=await idb();return new Promise(ok=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').delete(id);t.oncomplete=ok})}
+function contactPeople(){
+  const D=S.data,map=new Map();
+  const add=(name,role,phones)=>{const k=name.trim().toLowerCase();if(!map.has(k))map.set(k,{name:name.trim(),roles:[],phones:[]});const c=map.get(k);if(!c.roles.includes(role))c.roles.push(role);phones.forEach(ph=>{const d=ph.num.replace(/\D/g,'');if(!c.phones.some(x=>x.num.replace(/\D/g,'')===d))c.phones.push(ph)})};
+  add(D.unit+' Dispatch','Dispatch',[{label:'Work',num:D.dispatch.phone}]);
+  add(D.unit+' District Office','District Office',[{label:'Work',num:D.districtOffice}]);
+  Object.keys(D.drivers).forEach(n=>add(n,'Driver',D.drivers[n].phones.map((num,i)=>({label:i?'Other':'Cell',num}))));
+  D.irt.forEach(p=>add(p.name,'IRT',p.phones));
+  receivers().forEach(n=>{const k=n.toLowerCase();if(map.has(k)&&!map.get(k).roles.includes('Call Receiver'))map.get(k).roles.push('Call Receiver')});
+  map.delete(D.me.toLowerCase());
+  // flag numbers shared by two different people
+  const seen={};[...map.values()].forEach(c=>c.phones.forEach(ph=>{const d=ph.num.replace(/\D/g,'');(seen[d]=seen[d]||[]).push(c.name)}));
+  [...map.values()].forEach(c=>c.shared=c.phones.some(ph=>seen[ph.num.replace(/\D/g,'')].length>1));
+  return [...map.values()];
+}
+let contactSkip={};
+function vcf(list){const e=t=>String(t).replace(/([,;\\])/g,'\\$1');
+  return list.map(c=>{const parts=c.name.split(' ');const org=c.roles.includes('Dispatch')||c.roles.includes('District Office');
+    const last=org?'':parts.slice(1).join(' '),first=org?'':parts[0];
+    return ['BEGIN:VCARD','VERSION:3.0',org?'N:;;;;':'N:'+e(last)+';'+e(first)+';;;','FN:'+e(c.name),'ORG:SCFD4 '+e(S.data.unit),'TITLE:'+e(c.roles.join(' / ')),
+      ...c.phones.map(ph=>'TEL;TYPE='+(ph.label==='Home'?'HOME':ph.label==='Work'?'WORK':ph.label==='Other'?'VOICE':'CELL')+':'+ph.num),
+      'NOTE:'+e(S.data.unit+' '+c.roles.join(', ')),'END:VCARD'].join('\r\n')}).join('\r\n')+'\r\n'}
+V.contacts=()=>{const list=contactPeople(),n=list.filter(c=>!contactSkip[c.name]).length;
+  return `${header('settings','Settings','')}<h1>Add to Contacts</h1>
+  <p class="mu sm">${list.length} people, already de-duplicated by name and number. Untick anyone already in your Contacts.</p>
+  <div class="card" style="margin-top:14px">${list.map(c=>`<label class="row" style="cursor:pointer"><input type="checkbox" data-cskip="${esc(c.name)}" ${contactSkip[c.name]?'':'checked'} style="width:22px;height:22px;flex-shrink:0;accent-color:var(--amb);padding:0"><div class="grow"><span class="nm" style="font-size:15px">${esc(c.name)}</span><span class="mu sm">${esc(c.roles.join(' · '))} · ${c.phones.map(ph=>esc(ph.num)).join(' / ')}${c.shared?' · <span class="amb">shares a number</span>':''}</span></div></label>`).join('')}</div>
+  <p class="mu sm" style="margin-top:12px">All are saved with company “SCFD4 ${esc(S.data.unit)}” so you can search “SU49” in Contacts.</p>
+  <div class="spacer"></div><button class="big" data-act="vcf" ${n?'':'disabled'}>Add ${n} to Contacts</button>
+  <p class="mu sm" style="margin-top:10px">Then tap <b>Add All ${n} Contacts</b>. If iPhone says <b>Duplicates Found</b> at the top of Contacts, tap it and Merge.</p>`};
 function loadData(txt){
   try{const d=JSON.parse(txt);
     if(d.data&&d.data.irt){S=Object.assign(S,d);}else{if(!d.irt||!d.drivers||!d.receiverRotation)throw 0;S.data=d}
@@ -380,6 +409,7 @@ function ics(){
   const ev=myRotations().map(r=>['BEGIN:VEVENT','UID:su49-'+rotKey(r)+'@su49callout','DTSTAMP:'+f(new Date()),'DTSTART:'+f(r.start),'DTEND:'+f(r.end),'SUMMARY:'+S.data.unit+' Call Receiver – on call','DESCRIPTION:Dispatch '+S.data.dispatch.phone+'. Drivers in month order\\, then IRT from next up.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rotation in 1 week','TRIGGER:-P7D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rotation starts tomorrow 8am – charge the pager','TRIGGER:-PT14H','END:VALARM','END:VEVENT'].join('\r\n'));
   download('su49-rotations.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SU49//CallOut//EN',...ev,'END:VCALENDAR'].join('\r\n'),'text/calendar');
 }
+document.addEventListener('change',e=>{const c=e.target.closest('[data-cskip]');if(c){if(c.checked)delete contactSkip[c.dataset.cskip];else contactSkip[c.dataset.cskip]=1;render()}});
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){pendingConfirm=null;go(g.dataset.go);return}
   const r=e.target.closest('[data-res]');if(r){const [k,n,v]=r.dataset.res.split('|');setRes(k,n,v);return}
@@ -404,6 +434,7 @@ document.addEventListener('click',e=>{
   else if(act==='saveorder'){const n=S.data.driverOrderByMonth[editMonth].length;const o=[...Array(n)].map((_,i)=>document.getElementById('o'+i).value);if(new Set(o).size!==o.length){toast('Each driver only once');return}S.driverOrderOverride=S.driverOrderOverride||{};if(o.join()===S.data.driverOrderByMonth[editMonth].join())delete S.driverOrderOverride[editMonth];else S.driverOrderOverride[editMonth]=o;save();toast('Order saved');go('settings')}
   else if(act==='resetorder'){delete S.driverOrderOverride[editMonth];save();go('settings')}
   else if(act==='print')window.print();
+  else if(act==='vcf'){const l=contactPeople().filter(c=>!contactSkip[c.name]);download('SU49 contacts.vcf',vcf(l),'text/vcard')}
   else if(act==='export')download('su49-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(Object.assign({},S,{session:null}),null,1),'application/json');
   else if(act==='wipe'){if(confirmInline('wipe'))return;localStorage.removeItem(KEY);S=load();go('setup')}
 });
