@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SU49">
+<meta name="theme-color" content="#0E1116">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>SU49 Call-Out</title>
+<style>
+:root{--bg:#0E1116;--card:#171B22;--line:#262C36;--tx:#F2F4F7;--mu:#9AA3AF;--amb:#F5A524;--grn:#2FBF71;--red:#FF9A9E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"SF Pro Text",Inter,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 84px)}
+h1{margin:6px 0 0;font-size:30px;font-weight:800;letter-spacing:-.5px}
+p{margin:6px 0 0}
+.mu{color:var(--mu)}.sm{font-size:13px}.amb{color:var(--amb)}
+.lbl{font-size:13px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.pad{padding:16px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nm{font-size:16px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.back{color:var(--amb);font-size:16px;font-weight:600;background:none;border:0;padding:0;min-height:44px;font-family:inherit}
+.bars{display:flex;gap:6px}.bars span{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.bars .d{background:var(--grn)}.bars .a{background:var(--amb)}
+button,a.btn{font-family:inherit;cursor:pointer}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--amb);color:#1A1204;font-size:18px;font-weight:800;text-decoration:none}
+.ghost{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;background:transparent;color:#C9CFD8;font-size:15px;font-weight:600;text-decoration:none}
+.call{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;background:var(--grn);color:#06140C;font-size:16px;font-weight:800;text-decoration:none;padding:0 12px}
+.call.alt{background:var(--line);color:#E2E6EC}
+.round{width:46px;height:46px;flex-shrink:0;border-radius:999px;background:var(--line);color:var(--grn);display:flex;align-items:center;justify-content:center}
+.chip{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.c-yes{background:#12251B;color:#5FD99A}.c-no{background:#3A1D20;color:var(--red)}.c-na,.c-vm{background:var(--line);color:#C9CFD8}.c-wait{color:var(--mu)}.c-skip{color:var(--mu)}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.res button{min-height:46px;border-radius:10px;border:0;background:var(--line);color:#E2E6EC;font-size:13px;font-weight:700}
+.res .y{background:var(--grn);color:#06140C}.res .n{background:#3A1D20;color:var(--red)}
+.res .on{outline:3px solid var(--tx);outline-offset:-3px}
+.active{border:1.5px solid var(--amb)}
+.count{font-size:14px;font-weight:700;color:var(--grn);background:#12251B;padding:6px 10px;border-radius:999px}
+.count.low{color:var(--amb);background:#3A2E12}
+.paged{margin-top:22px;border:0;border-radius:24px;background:var(--amb);color:#1A1204;padding:26px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.paged b{font-size:27px;font-weight:800}
+.warn{background:#1D1A12;border:1px solid #3A3220;border-radius:16px;padding:14px 16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+textarea,input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--tx);font-family:inherit;font-size:16px;padding:14px}
+textarea{line-height:1.45;resize:vertical}
+nav{position:fixed;left:0;right:0;bottom:0;background:#12161C;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);z-index:5}
+nav button{background:none;border:0;color:var(--mu);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:70px;min-height:44px}
+nav button.on{color:var(--amb)}
+.stack>*+*{margin-top:10px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;z-index:9}
+.spacer{flex:1;min-height:20px}
+small.tag{white-space:nowrap;font-size:11px;font-weight:700;color:var(--mu);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-left:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<script>
+'use strict';
+const KEY='su49:v1';
+const ICON_PHONE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+const RES={yes:'Responding',no:'Declined',na:'No answer',vm:'Left VM',wait:'Not called',skip:'Not today'};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let S=load();
+let view=S.data?(S.session?S.session.step:'home'):'setup';
+
+function load(){try{return Object.assign({data:null,irtNext:null,irtConfirmedFor:null,session:null,log:[]},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{data:null,irtNext:null,irtConfirmedFor:null,session:null,log:[]}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tel(n){return 'tel:'+String(n).replace(/[^0-9+]/g,'')}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function fmtD(d){return MON[d.getMonth()]+' '+d.getDate()}
+function fmtT(d){return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false})}
+function fmtDT(d){return DAYS[d.getDay()]+' '+fmtD(d)+' · '+fmtT(d)}
+
+// ---------- schedule ----------
+function rotations(){
+  const D=S.data,h=D.shiftStartHour||8;
+  return D.receiverRotation.map((r,i)=>{const [y,m,d]=r.start.split('-').map(Number);const s=new Date(y,m-1,d,h,0);const e=new Date(y,m-1,d+7,h,0);return{start:s,end:e,receiver:r.receiver,i}});
+}
+function myRotations(){return rotations().filter(r=>r.receiver===S.data.me)}
+function currentMine(now=new Date()){return myRotations().find(r=>now>=r.start&&now<r.end)||null}
+function nextMine(now=new Date()){return myRotations().find(r=>r.start>now)||null}
+function lastMine(now=new Date()){const p=myRotations().filter(r=>r.start<=now);return p[p.length-1]||null}
+function prevReceiver(rot){const all=rotations();const p=all[rot.i-1];return p?p.receiver:null}
+function rotKey(r){return r.start.toISOString().slice(0,10)}
+
+// ---------- lists ----------
+function irtNames(){return S.data.irt.map(p=>p.name)}
+function irtPerson(n){return S.data.irt.find(p=>p.name===n)}
+function irtOrder(start){
+  const names=irtNames().filter(n=>n!==S.data.me);
+  let i=names.indexOf(start);if(i<0)i=0;
+  return names.slice(i).concat(names.slice(0,i));
+}
+function driverOrder(d){return S.data.driverOrderByMonth[String(d.getMonth()+1)]||Object.keys(S.data.drivers)}
+function driverAvailable(name,d){const x=S.data.drivers[name];return !x.days||x.days.includes(d.getDay())}
+function yesCount(obj){return Object.values(obj||{}).filter(v=>v==='yes').length}
+
+// ---------- actions ----------
+function go(v){view=v;if(S.session&&['dispatch','drivers','irt','summary'].includes(v)){S.session.step=v;save()}render();window.scrollTo(0,0)}
+function startCallout(){
+  const now=new Date();
+  S.session={startedAt:now.toISOString(),dispatch:null,drivers:{},irt:{},irtStart:S.irtNext||irtOrder(null)[0],step:'dispatch'};
+  save();go('dispatch');
+}
+function setRes(kind,name,val){
+  const m=S.session[kind];m[name]=(m[name]===val?undefined:val);if(m[name]===undefined)delete m[name];save();render();
+}
+function finish(){
+  const s=S.session;const order=irtOrder(s.irtStart);
+  let last=-1;order.forEach((n,i)=>{if(s.irt[n])last=i});
+  if(last>=0)S.irtNext=order[(last+1)%order.length];
+  S.log.push({at:s.startedAt,endedAt:new Date().toISOString(),dispatch:s.dispatch,drivers:s.drivers,irt:s.irt,irtStart:s.irtStart,nextAfter:S.irtNext});
+  S.session=null;save();go('home');toast('Saved · IRT next up: '+S.irtNext);
+}
+function cancelCallout(){if(confirmInline('cancel'))return;S.session=null;save();go('home')}
+let pendingConfirm=null;
+function confirmInline(id){if(pendingConfirm===id){pendingConfirm=null;return false}pendingConfirm=id;render();return true}
+
+// ---------- views ----------
+function stepBars(n){return '<div class="bars">'+[1,2,3].map(i=>'<span class="'+(i<n?'d':i===n?'a':'')+'"></span>').join('')+'</div>'}
+function header(backView,backLbl,right){return '<div class="top"><button class="back" data-go="'+backView+'">‹ '+esc(backLbl)+'</button><span class="mu sm" style="font-weight:600">'+(right||'')+'</span></div>'}
+function chip(st){st=st||'wait';return '<span class="chip c-'+st+'">'+RES[st]+'</span>'}
+function resButtons(kind,name,cur){
+  const b=(v,l,c)=>'<button class="'+c+(cur===v?' on':'')+'" data-res="'+kind+'|'+esc(name)+'|'+v+'">'+l+'</button>';
+  return '<div class="res">'+b('yes','Yes','y')+b('no','No','n')+b('na','No answer','')+b('vm','Left VM','')+'</div>';
+}
+
+const V={};
+V.setup=()=>`
+  <h1 style="margin-top:20px">SU49 Call-Out</h1>
+  <p class="mu">Load your roster file once. It stays on this device only and works with no signal.</p>
+  <div class="lbl">Roster file</div>
+  <label class="big" for="file">Choose su49-data.json</label>
+  <input id="file" type="file" accept=".json,application/json" style="display:none">
+  <div class="lbl">Or paste it</div>
+  <textarea id="paste" rows="5" placeholder='{"version":1, ...}'></textarea>
+  <button class="ghost" style="margin-top:10px" data-act="paste">Load pasted data</button>
+  <p class="mu sm" style="margin-top:16px">Tip: AirDrop or save the file to Files, then pick it here.</p>`;
+
+V.home=()=>{
+  const now=new Date(),cur=currentMine(now),nxt=nextMine(now);
+  const needConfirm=cur&&S.irtConfirmedFor!==rotKey(cur);
+  const ord=driverOrder(now);
+  const drvLine=ord.map(n=>n.split(' ')[1]+(S.data.drivers[n].days?' ('+S.data.drivers[n].days.map(d=>DAYS[d]).join('/')+')':'')).join(' → ');
+  let status=cur?`<span style="font-size:17px;font-weight:700">On call · ${fmtD(cur.start)} → ${fmtD(cur.end)}</span>`:
+    `<span style="font-size:17px;font-weight:700">Off duty</span>`;
+  return `
+  <div class="top" style="margin-top:6px"><div style="display:flex;flex-direction:column;gap:2px"><span class="mu sm">${esc(S.data.me)} · ${esc(S.data.unit)} call receiver</span>${status}</div>
+  <span class="chip c-yes">● Offline ready</span></div>
+  ${needConfirm?`<div class="warn" style="margin-top:16px"><b class="amb">New rotation started.</b><p class="sm" style="color:#E8E2D2">Set the IRT next-up from ${esc(prevReceiver(cur)||'the previous receiver')}'s Sunday text.</p><button class="big" style="margin-top:12px;min-height:48px;font-size:16px" data-go="firstup">Set IRT next up</button></div>`:''}
+  <button class="paged" data-act="start">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    <b>${esc(S.data.unit)} paged</b><span style="font-size:14px;font-weight:600;opacity:.8">Start call-out</span></button>
+  <div class="lbl">Call-out order</div>
+  <div class="card">
+    <div class="row"><div class="grow"><span class="nm">1 · Dispatch</span><span class="mu sm">${esc(S.data.dispatch.phone)}</span></div><a class="round" href="${tel(S.data.dispatch.phone)}" aria-label="Call Dispatch">${ICON_PHONE}</a></div>
+    <div class="row"><div class="grow"><span class="nm">2 · Drivers · need ${S.data.driversNeeded}</span><span class="mu sm">${MON[now.getMonth()]}: ${esc(drvLine)}</span></div></div>
+    <div class="row"><div class="grow"><span class="nm">3 · IRT · need ${S.data.irtNeeded}</span><span class="mu sm">Up next: <b class="amb">${esc(S.irtNext||'not set')}</b></span></div><button class="ghost" style="width:auto;padding:0 12px;min-height:40px;font-size:13px" data-go="firstup">Change</button></div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card pad"><div class="mu sm">${cur?'Rotation ends':'Next rotation'}</div><div style="font-weight:700;margin-top:4px">${cur?fmtDT(cur.end):nxt?DAYS[1]+' '+fmtD(nxt.start):'None scheduled'}</div></div>
+    <div class="card pad"><div class="mu sm">Call-outs logged</div><div style="font-weight:700;margin-top:4px">${S.log.length}</div></div>
+  </div>`;
+};
+
+V.dispatch=()=>{const s=S.session,st=new Date(s.startedAt);const script=S.data.dispatch.script.replace('{me}',S.data.me);return `
+  ${header('home','Home','Step 1 of 3')}${stepBars(1)}
+  <h1 style="margin-top:20px">Call Dispatch</h1><p class="mu">Paged ${fmtDT(st)}</p>
+  <div class="card pad stack" style="margin-top:18px"><div class="mu sm">Dispatch</div><div style="font-size:28px;font-weight:700">${esc(S.data.dispatch.phone)}</div>
+  <a class="call" href="${tel(S.data.dispatch.phone)}">${ICON_PHONE} Call Dispatch</a></div>
+  <div class="warn" style="margin-top:14px"><div class="amb sm" style="font-weight:700;letter-spacing:.8px">SAY</div><p style="font-size:17px;line-height:1.45;color:#E8E2D2">“${esc(script)}”</p></div>
+  <div class="spacer"></div>
+  <button class="big" data-act="dispatchDone">Dispatch notified → Drivers</button>
+  <button class="ghost" style="margin-top:10px" data-act="cancel">${pendingConfirm==='cancel'?'Tap again to cancel call-out':'Cancel call-out'}</button>`};
+
+V.drivers=()=>{const s=S.session,d=new Date(s.startedAt),ord=driverOrder(d),n=yesCount(s.drivers);
+  const rows=ord.map((name,i)=>{const x=S.data.drivers[name],ok=driverAvailable(name,d),st=s.drivers[name]||(ok?'wait':'skip');
+    return `<div class="card pad stack ${ok&&!s.drivers[name]&&n<S.data.driversNeeded?'active':''}" style="margin-top:10px${ok?'':';opacity:.6'}">
+      <div style="display:flex;align-items:center;gap:10px"><div class="grow"><span class="nm">${i+1} · ${esc(name)}</span>${x.note?`<span class="sm ${ok?'mu':'amb'}">${esc(x.note)}${ok?'':' · today is '+DAYS[d.getDay()]}</span>`:''}</div>${chip(st)}</div>
+      <div class="${x.phones.length>1?'grid2':''}">${x.phones.map((p,j)=>`<a class="call ${j?'alt':''}" href="${tel(p)}">${ICON_PHONE}${esc(p)}</a>`).join('')}</div>
+      ${resButtons('drivers',name,s.drivers[name])}</div>`}).join('');
+  return `${header('dispatch','Dispatch','Step 2 of 3')}${stepBars(2)}
+  <div class="top" style="margin-top:16px"><h1 style="margin:0">Drivers</h1><span class="count ${n<S.data.driversNeeded?'low':''}">${n} of ${S.data.driversNeeded}</span></div>
+  <p class="mu sm">${MON[d.getMonth()]} order · work down the list</p>${rows}
+  <div class="warn" style="margin-top:12px;display:flex;align-items:center;gap:12px"><div class="grow"><b>Can't reach a driver?</b><span class="sm" style="color:#C9B994">District Office · ${esc(S.data.districtOffice)}</span></div><a class="round" style="background:#3A3220;color:var(--amb)" href="${tel(S.data.districtOffice)}" aria-label="Call District Office">${ICON_PHONE}</a></div>
+  <div class="spacer"></div><button class="big" data-go="irt">Next: IRT →</button>`};
+
+V.irt=()=>{const s=S.session,ord=irtOrder(s.irtStart),n=yesCount(s.irt);
+  let firstOpen=ord.find(x=>!s.irt[x]);
+  const rows=ord.map((name,i)=>{const p=irtPerson(name),st=s.irt[name],act=name===firstOpen&&n<S.data.irtNeeded;
+    if(act)return `<div class="card pad stack active" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px"><div class="grow"><span class="amb sm" style="font-weight:700;letter-spacing:.8px">CALL NOW${i===0?' · FIRST UP':''}</span><span class="nm" style="font-size:19px">${esc(name)}</span></div>${chip(st)}</div>
+      <div class="${p.phones.length>1?'grid2':''}">${p.phones.map((ph,j)=>`<a class="call ${j?'alt':''}" href="${tel(ph.num)}">${ICON_PHONE}Call ${esc(ph.label)}</a>`).join('')}</div>
+      ${p.phones.length>1?'<span class="mu sm">Try both numbers: '+p.phones.map(ph=>esc(ph.num)).join(' · ')+'</span>':'<span class="mu sm">'+esc(p.phones[0].num)+'</span>'}
+      ${resButtons('irt',name,st)}</div>`;
+    return `<div class="row" data-expand="${esc(name)}"><div class="grow"><span class="nm">${esc(name)}${i===0?'<small class="tag">FIRST UP</small>':''}</span><span class="mu sm">${p.phones.map(ph=>esc(ph.num)).join(' · ')}</span></div>${chip(st)}<a class="round" href="${tel(p.phones[0].num)}" aria-label="Call ${esc(name)}">${ICON_PHONE}</a></div>
+      ${expanded===name?'<div style="padding:0 14px 12px">'+resButtons('irt',name,st)+'</div>':''}`;
+  });
+  const act=rows.filter(r=>r.startsWith('<div class="card'));const rest=rows.filter(r=>!r.startsWith('<div class="card'));
+  return `${header('drivers','Drivers','Step 3 of 3')}${stepBars(3)}
+  <div class="top" style="margin-top:16px"><h1 style="margin:0">IRT</h1><span class="count ${n<S.data.irtNeeded?'low':''}">${n} of ${S.data.irtNeeded}</span></div>
+  <p class="mu sm">Roster order from <b style="color:var(--tx)">${esc(s.irtStart)}</b> · tap a name to set a result</p>
+  ${act.join('')}<div class="card" style="margin-top:12px">${rest.join('')}</div>
+  <div class="spacer"></div><button class="big" data-go="summary">Review &amp; finish</button>`};
+let expanded=null;
+
+V.summary=()=>{const s=S.session,ord=irtOrder(s.irtStart);let last=-1;ord.forEach((n,i)=>{if(s.irt[n])last=i});
+  const nextUp=last>=0?ord[(last+1)%ord.length]:S.irtNext;
+  const yes=k=>Object.keys(s[k]).filter(n=>s[k][n]==='yes');
+  return `${header('irt','IRT','')}<h1>Finish call-out</h1>
+  <div class="card" style="margin-top:16px">
+   <div class="row"><div class="grow"><span class="mu sm">Dispatch</span><span class="nm">${s.dispatch?'Notified '+fmtT(new Date(s.dispatch)):'Not marked'}</span></div></div>
+   <div class="row"><div class="grow"><span class="mu sm">Drivers responding (${yes('drivers').length})</span><span class="nm">${esc(yes('drivers').join(', ')||'None')}</span></div></div>
+   <div class="row"><div class="grow"><span class="mu sm">IRT responding (${yes('irt').length})</span><span class="nm">${esc(yes('irt').join(', ')||'None')}</span></div></div>
+   <div class="row"><div class="grow"><span class="mu sm">IRT next up after this</span><span class="nm amb">${esc(nextUp)}</span></div></div>
+  </div>
+  <div class="spacer"></div><button class="big" data-act="finish">Save &amp; finish</button>`};
+
+V.firstup=()=>{const cur=currentMine(),nxt=nextMine();const r=cur||nxt;const prev=r?prevReceiver(r):null;
+  const opts=irtNames().filter(n=>n!==S.data.me).map(n=>`<option ${n===S.irtNext?'selected':''}>${esc(n)}</option>`).join('');
+  const d=r?r.start:new Date(),ord=driverOrder(cur?new Date():d);
+  return `${header('home','Home','')}<h1>IRT next up</h1>
+  <p class="mu">${r?`Use the name from ${esc(prev||'the previous receiver')}'s Sunday text (${cur?'your rotation started':'your rotation starts'} ${fmtD(r.start)}).`:'Pick who is next on the IRT list.'}</p>
+  <div class="card pad stack" style="margin-top:16px"><label for="sel" class="amb sm" style="font-weight:700;letter-spacing:.8px">FIRST UP</label>
+  <select id="sel">${opts}</select><span class="mu sm" id="then"></span></div>
+  <div class="card pad" style="margin-top:12px"><div class="top" style="min-height:0"><b>Drivers · ${MON[(cur?new Date():d).getMonth()]}</b><span class="chip c-yes">Automatic</span></div>
+  <p class="mu sm" style="line-height:1.6">${ord.map((n,i)=>(i+1)+'. '+esc(n)+(S.data.drivers[n].note?' · '+esc(S.data.drivers[n].note):'')).join('<br>')}</p></div>
+  <div class="spacer"></div><button class="big" data-act="confirmFirst">Save</button>`};
+
+V.rotations=()=>{const now=new Date(),mine=myRotations();const nxt=nextMine(now),cur=currentMine(now);
+  const days=nxt?Math.ceil((nxt.start-now)/864e5):null;
+  return `<h1 style="margin-top:14px">My rotations</h1>
+  ${nxt?`<div class="warn active" style="margin-top:16px"><div class="amb sm" style="font-weight:700;letter-spacing:.8px">NEXT · IN ${days} DAY${days===1?'':'S'}</div><div style="font-size:22px;font-weight:800;margin-top:4px">${DAYS[1]} ${fmtD(nxt.start)} → ${DAYS[1]} ${fmtD(nxt.end)}</div><p class="sm" style="color:#C9CFD8">${S.data.shiftStartHour}:00 handoff from ${esc(prevReceiver(nxt)||'—')}</p></div>`:''}
+  <div class="card" style="margin-top:12px">${mine.map(r=>`<div class="row"><div class="grow"><span class="nm">${fmtD(r.start)} → ${fmtD(r.end)}</span></div>${r===cur||(cur&&r.start.getTime()===cur.start.getTime())?'<span class="chip c-yes">On call now</span>':r.end<now?'<span class="mu sm">Done</span>':'<span class="mu sm">Upcoming</span>'}</div>`).join('')}</div>
+  <button class="ghost" style="margin-top:14px" data-act="ics">Add rotations to Calendar (.ics)</button>
+  <div class="lbl">Full receiver schedule</div>
+  <div class="card">${rotations().filter(r=>r.end>now).slice(0,8).map(r=>`<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${fmtD(r.start)} · ${esc(r.receiver)}${r.receiver===S.data.me?' <small class="tag">YOU</small>':''}</span></div></div>`).join('')}</div>`};
+
+function sundayText(){
+  const now=new Date();const r=currentMine(now)||lastMine(now);
+  if(!r)return '';
+  const evts=S.log.filter(e=>{const t=new Date(e.at);return t>=r.start&&t<r.end});
+  const week=`${S.data.unit} week of ${fmtD(r.start)} (${S.data.me.split(' ')[0]}): `;
+  let body;
+  if(!evts.length)body='The bus did not go out.';
+  else body=`The bus went out ${evts.length===1?'once':evts.length+' times'}. `+evts.map(e=>{const t=new Date(e.at);const ppl=[...Object.keys(e.drivers).filter(n=>e.drivers[n]==='yes'),...Object.keys(e.irt).filter(n=>e.irt[n]==='yes')];return `${DAYS[t.getDay()]} ${fmtD(t)}: ${ppl.join(', ')||'no responders logged'}.`}).join(' ');
+  return week+body+` Next up on the IRT list: ${S.irtNext||'[not set]'}.`;
+}
+V.text=()=>`<h1 style="margin-top:14px">Sunday courtesy text</h1>
+  <p class="mu sm">Built from this rotation's call-outs. Edit before sending.</p>
+  <div class="lbl">Message</div><textarea id="msg" rows="8">${esc(sundayText())}</textarea>
+  <div class="grid2" style="margin-top:12px"><button class="ghost" data-act="copy">Copy</button><a class="ghost" id="smsl" href="#">Open Messages</a></div>
+  <p class="mu sm" style="margin-top:10px">Messages opens with the text filled in. Pick your call receivers' group as the recipient.</p>
+  <div class="lbl">Call-out log</div>
+  <div class="card">${S.log.slice().reverse().slice(0,10).map(e=>{const t=new Date(e.at);return `<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${fmtDT(t)}</span><span class="mu sm">${esc([...Object.keys(e.drivers).filter(n=>e.drivers[n]==='yes'),...Object.keys(e.irt).filter(n=>e.irt[n]==='yes')].join(', ')||'No responders')}</span></div></div>`}).join('')||'<div class="row mu sm">No call-outs yet.</div>'}</div>`;
+
+V.settings=()=>`<h1 style="margin-top:14px">Settings</h1>
+  <div class="lbl">Backup</div>
+  <div class="stack"><button class="ghost" data-act="export">Export backup (roster + log + next up)</button>
+  <label class="ghost" for="file2">Replace roster file…</label><input id="file2" type="file" accept=".json,application/json" style="display:none"></div>
+  <div class="lbl">Roster</div>
+  <div class="card">${S.data.irt.map(p=>`<div class="row"><div class="grow"><span class="nm" style="font-size:15px">${esc(p.name)}</span><span class="mu sm">${esc(p.id)} · ${p.phones.map(ph=>esc(ph.label+' '+ph.num)).join(' · ')}</span></div></div>`).join('')}</div>
+  <div class="lbl">Danger zone</div>
+  <button class="ghost" style="color:var(--red)" data-act="wipe">${pendingConfirm==='wipe'?'Tap again to erase everything':'Erase all data on this device'}</button>
+  <p class="mu sm" style="margin-top:16px">Version 1.0 · works offline · data never leaves this device unless you export it.</p>`;
+
+function render(){
+  if(!S.data)view='setup';
+  document.getElementById('app').innerHTML=(V[view]||V.home)();
+  const inFlow=['dispatch','drivers','irt','summary'].includes(view);
+  const tabs=[['home','Call-out','<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>'],['rotations','Rotations','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'],['text','Sunday text','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['settings','Settings','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']];
+  document.getElementById('nav').style.display=(view==='setup'||inFlow)?'none':'flex';
+  document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${view===t[0]?'on':''}" data-go="${t[0]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
+  // post-render hooks
+  const f=document.getElementById('file')||document.getElementById('file2');
+  if(f)f.onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(loadData).catch(()=>toast('Could not read file'))};
+  const sel=document.getElementById('sel');
+  if(sel){const upd=()=>{const o=irtOrder(sel.value);document.getElementById('then').textContent='Then: '+o.slice(1,4).join(' → ')+'…'};sel.onchange=upd;upd()}
+  const msg=document.getElementById('msg'),sl=document.getElementById('smsl');
+  if(msg&&sl){const upd=()=>{sl.href='sms:&body='+encodeURIComponent(msg.value)};msg.oninput=upd;upd()}
+}
+function loadData(txt){
+  try{const d=JSON.parse(txt);
+    if(d.data&&d.data.irt){S=Object.assign(S,d);}else{if(!d.irt||!d.drivers||!d.receiverRotation)throw 0;S.data=d}
+    if(!S.irtNext)S.irtNext=irtOrder(null)[0];
+    save();toast('Roster loaded');go('home');
+  }catch(e){toast('That file is not an SU49 roster')}
+}
+function download(name,content,type){const b=new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function ics(){
+  const pad=n=>String(n).padStart(2,'0');const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+  const ev=myRotations().map(r=>['BEGIN:VEVENT','UID:su49-'+rotKey(r)+'@su49callout','DTSTAMP:'+f(new Date()),'DTSTART:'+f(r.start),'DTEND:'+f(r.end),'SUMMARY:'+S.data.unit+' Call Receiver – on call','DESCRIPTION:Dispatch '+S.data.dispatch.phone+'. Drivers in month order\\, then IRT from next up.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rotation in 1 week','TRIGGER:-P7D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rotation starts tomorrow 8am – charge the pager','TRIGGER:-PT14H','END:VALARM','END:VEVENT'].join('\r\n'));
+  download('su49-rotations.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SU49//CallOut//EN',...ev,'END:VCALENDAR'].join('\r\n'),'text/calendar');
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){pendingConfirm=null;go(g.dataset.go);return}
+  const r=e.target.closest('[data-res]');if(r){const [k,n,v]=r.dataset.res.split('|');setRes(k,n,v);return}
+  const x=e.target.closest('[data-expand]');if(x&&!e.target.closest('a')){expanded=expanded===x.dataset.expand?null:x.dataset.expand;render();return}
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='start')startCallout();
+  else if(act==='dispatchDone'){S.session.dispatch=new Date().toISOString();save();go('drivers')}
+  else if(act==='cancel')cancelCallout();
+  else if(act==='finish')finish();
+  else if(act==='confirmFirst'){S.irtNext=document.getElementById('sel').value;const c=currentMine();if(c)S.irtConfirmedFor=rotKey(c);save();toast('IRT next up: '+S.irtNext);go('home')}
+  else if(act==='paste')loadData(document.getElementById('paste').value);
+  else if(act==='copy'){const m=document.getElementById('msg');(navigator.clipboard?navigator.clipboard.writeText(m.value):Promise.reject()).then(()=>toast('Copied')).catch(()=>{m.select();document.execCommand('copy');toast('Copied')})}
+  else if(act==='ics')ics();
+  else if(act==='export')download('su49-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(Object.assign({},S,{session:null}),null,1),'application/json');
+  else if(act==='wipe'){if(confirmInline('wipe'))return;localStorage.removeItem(KEY);S=load();go('setup')}
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+render();
+</script>
+</body>
+</html>
